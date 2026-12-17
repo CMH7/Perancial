@@ -386,7 +386,10 @@
 			>
 		</section>
 
-		<div class="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+		<!-- On phones the buttons stick to the bottom of the screen (above the tab bar). -->
+		<div
+			class="flex flex-wrap items-center justify-end gap-2 border-t pt-4 max-sm:sticky max-sm:bottom-[var(--tab-h,0px)] max-sm:z-10 max-sm:-mx-4 max-sm:bg-white max-sm:px-4 max-sm:pb-3"
+		>
 			{#if saveError}<p class="mr-auto text-sm text-red-700">{saveError}</p>{/if}
 			{#if tried && ev.errors.length}<p class="mr-auto text-sm text-red-700">
 					Fix the marked fields first.
@@ -395,12 +398,12 @@
 				<button
 					type="button"
 					onclick={oncancel}
-					class="rounded-md border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50"
+					class="rounded-md border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 max-sm:flex-1"
 					>Cancel</button
 				>
 			{/if}
 			<button
-				class="rounded-md bg-gray-900 px-5 py-2 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+				class="rounded-md bg-gray-900 px-5 py-2 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40 max-sm:flex-1"
 				disabled={saving}>{saving ? 'Saving…' : 'Create plan'}</button
 			>
 		</div>

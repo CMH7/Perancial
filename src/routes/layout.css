@@ -177,6 +177,8 @@
 body {
 	@apply bg-gray-100 text-gray-900;
 	background-image: var(--grain);
+	/* Room for the phone tab bar (0 where there is none), so a page's end isn't hidden under it. */
+	padding-bottom: var(--tab-h, 0px);
 }
 
 /* Paper: every white surface (cards, panes, drawers, dialogs, popovers) carries the grain;

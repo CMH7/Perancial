@@ -268,7 +268,7 @@
 			<div bind:this={rowsEl} class="space-y-2">
 				{#each children as row, i (i)}
 					<div data-row class="rounded-lg bg-gray-50 p-2">
-						<div class="grid grid-cols-[1fr_1fr_8rem_auto] gap-2">
+						<div class="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_8rem_auto]">
 							<input
 								bind:value={row.name}
 								placeholder="Child name"

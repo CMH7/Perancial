@@ -115,195 +115,213 @@
 </script>
 
 {#if error}<p class="mb-2 rounded bg-red-50 p-2 text-sm text-red-800">{error}</p>{/if}
-<table class="w-full text-sm">
-	<thead class="text-left text-xs text-gray-500 uppercase">
-		<tr class="border-b">
-			<th class="py-2 pr-2">#</th>
-			<th class="pr-2">Payment date</th>
-			<th class="pr-2 text-right">Principal</th>
-			<th class="pr-2 text-right">Interest</th>
-			<th class="pr-2 text-right">Total</th>
-			<th class="pr-2">Additionals</th>
-			<th class="pr-2">Status</th>
-			<th class="pr-2 text-right">Left</th>
-			<th></th>
-		</tr>
-	</thead>
-	<tbody>
-		{#each rows as s (s.row.due)}
-			{@const [label, style] = badge(s)}
-			<!-- Centred, except while editing: the additional inputs stack and read best from the top. -->
-			<tr
-				class="border-b {edit?.due === s.row.due ? 'align-top' : 'align-middle'} {s.state ===
-				'before'
-					? 'text-gray-400'
-					: ''}"
-			>
-				<td class="py-1.5 pr-2 font-mono">{s.row.n}</td>
-				{#if edit?.due === s.row.due}
-					<td class="pr-2"
-						><input type="date" class="{input} text-left" bind:value={edit.date} />
-						{#if edit.date !== edit.was && s.row.due !== plan.rows.at(-1)!.due}
-							<label class="mt-1 flex items-center gap-1 text-xs text-gray-600">
-								<input type="checkbox" bind:checked={edit.moveFollowing} />
-								Move later rows by the same days
-							</label>
-						{/if}</td
-					>
-					<td class="pr-2 text-right"
-						><input class="{input} w-24" inputmode="decimal" bind:value={edit.principal} /></td
-					>
-					<td class="pr-2 text-right"
-						><input class="{input} w-20" inputmode="decimal" bind:value={edit.interest} /></td
-					>
-					<td></td>
-					<td class="pr-2">
-						{#each edit.additionals as a, k (k)}
-							<div class="mb-1 flex gap-1">
-								<input
-									class="{input} w-28 text-left"
-									placeholder="Processing fee"
-									bind:value={a.description}
-								/>
-								<input class="{input} w-20" inputmode="decimal" bind:value={a.amount} />
-								<button
-									type="button"
-									class="text-gray-500"
-									onclick={() => edit!.additionals.splice(k, 1)}>×</button
-								>
-							</div>
-						{/each}
-						<button
-							type="button"
-							class="text-xs text-blue-700"
-							onclick={() => edit!.additionals.push({ description: '', amount: '' })}
-							>+ additional</button
-						>
-					</td>
-					<td colspan="2"></td>
-					<td class="text-right whitespace-nowrap">
-						<button class="text-xs font-medium text-blue-700" onclick={save}>Save</button>
-						<button class="ml-1 text-xs text-gray-500" onclick={() => (edit = null)}>Cancel</button>
-					</td>
-				{:else}
-					<td class="pr-2">
-						{shortDate(s.row.date)}
-						{#if s.row.date !== s.row.due}<span class="block text-xs text-gray-400"
-								>was {shortDate(s.row.due)}</span
-							>{/if}
-					</td>
-					<td class="pr-2 text-right tabular-nums">{peso(s.row.principal)}</td>
-					<td class="pr-2 text-right tabular-nums">{s.row.interest ? peso(s.row.interest) : ''}</td>
-					<td class="pr-2 text-right font-medium tabular-nums"
-						>{peso(s.row.principal + s.row.interest)}</td
-					>
-					<td class="pr-2 text-xs">
-						{#each s.row.additionals as a, k (k)}<div>{a.description} {peso(a.amount)}</div>{/each}
-					</td>
-					<td class="pr-2"><span class="rounded px-1.5 py-0.5 text-xs {style}">{label}</span></td>
-					<td class="pr-2 text-right tabular-nums">
-						{#if s.state === 'unpaid' || s.state === 'partly-paid'}{peso(s.remaining)}{/if}
-					</td>
-					<td class="text-right whitespace-nowrap">
-						{#if s.state === 'unpaid' || s.state === 'partly-paid'}
-							<button
-								class="rounded bg-gray-900 px-2 py-0.5 text-xs text-white"
-								onclick={() => record(s.row.due)}>Record</button
-							>
-							<button
-								class="ml-1 text-xs text-gray-600 hover:text-gray-900"
-								onclick={() => (linking = linking === s.row.due ? null : s.row.due)}>Link</button
-							>
-						{/if}
-						{#if s.state === 'partly-paid'}
-							<button
-								class="ml-1 text-xs text-gray-600 hover:text-gray-900"
-								onclick={() =>
-									run(() =>
-										planMarkRowPaid(ledger.chart, ledger.installments, plan, s.row.due, true, now())
-									)}>Mark paid</button
-							>
-						{:else if s.state === 'paid' && s.row.settled}
-							<button
-								class="ml-1 text-xs text-gray-600 hover:text-gray-900"
-								onclick={() =>
-									run(() =>
-										planMarkRowPaid(
-											ledger.chart,
-											ledger.installments,
-											plan,
-											s.row.due,
-											false,
-											now()
-										)
-									)}>Mark unpaid</button
-							>
-						{/if}
-						<button class="ml-1 text-xs text-gray-600 hover:text-gray-900" onclick={() => start(s)}
-							>Edit</button
-						>
-					</td>
-				{/if}
+<!-- Wide on phones: the table scrolls sideways on its own, the page doesn't. -->
+<div class="overflow-x-auto">
+	<table class="w-full text-sm">
+		<thead class="text-left text-xs text-gray-500 uppercase">
+			<tr class="border-b">
+				<th class="py-2 pr-2">#</th>
+				<th class="pr-2 whitespace-nowrap">Payment date</th>
+				<th class="pr-2 text-right">Principal</th>
+				<th class="pr-2 text-right">Interest</th>
+				<th class="pr-2 text-right">Total</th>
+				<th class="pr-2">Additionals</th>
+				<th class="pr-2">Status</th>
+				<th class="pr-2 text-right">Left</th>
+				<th></th>
 			</tr>
-			{#if linking === s.row.due}
-				<tr class="bg-gray-50 text-xs">
-					<td></td>
-					<td colspan="8" class="py-2">
-						{#if candidates.length === 0}
-							<span class="text-gray-500"
-								>No unlinked Transaction on this plan's Account within 31 days of the row.</span
+		</thead>
+		<tbody>
+			{#each rows as s (s.row.due)}
+				{@const [label, style] = badge(s)}
+				<!-- Centred, except while editing: the additional inputs stack and read best from the top. -->
+				<tr
+					class="border-b {edit?.due === s.row.due ? 'align-top' : 'align-middle'} {s.state ===
+					'before'
+						? 'text-gray-400'
+						: ''}"
+				>
+					<td class="py-1.5 pr-2 font-mono">{s.row.n}</td>
+					{#if edit?.due === s.row.due}
+						<td class="pr-2"
+							><input type="date" class="{input} text-left" bind:value={edit.date} />
+							{#if edit.date !== edit.was && s.row.due !== plan.rows.at(-1)!.due}
+								<label class="mt-1 flex items-center gap-1 text-xs text-gray-600">
+									<input type="checkbox" bind:checked={edit.moveFollowing} />
+									Move later rows by the same days
+								</label>
+							{/if}</td
+						>
+						<td class="pr-2 text-right"
+							><input class="{input} w-24" inputmode="decimal" bind:value={edit.principal} /></td
+						>
+						<td class="pr-2 text-right"
+							><input class="{input} w-20" inputmode="decimal" bind:value={edit.interest} /></td
+						>
+						<td></td>
+						<td class="pr-2">
+							{#each edit.additionals as a, k (k)}
+								<div class="mb-1 flex gap-1">
+									<input
+										class="{input} w-28 text-left"
+										placeholder="Processing fee"
+										bind:value={a.description}
+									/>
+									<input class="{input} w-20" inputmode="decimal" bind:value={a.amount} />
+									<button
+										type="button"
+										class="text-gray-500"
+										onclick={() => edit!.additionals.splice(k, 1)}>×</button
+									>
+								</div>
+							{/each}
+							<button
+								type="button"
+								class="text-xs text-blue-700"
+								onclick={() => edit!.additionals.push({ description: '', amount: '' })}
+								>+ additional</button
 							>
-						{:else}
-							<ul class="space-y-1">
-								{#each candidates as tx (tx.id)}
-									<li class="flex items-center gap-3">
-										<span class="w-24 text-gray-500">{shortDate(tx.date!)}</span>
-										<span class="flex-1">{tx.description}</span>
-										<button
-											class="text-blue-700"
-											onclick={() =>
-												run(() =>
-													planLink(
-														ledger.chart,
-														tx.id,
-														{ plan: 'installment', planId: plan.id, due: s.row.due },
-														now()
-													)
-												).then(() => (linking = null))}>Link</button
-										>
-									</li>
-								{/each}
-							</ul>
-						{/if}
-					</td>
-				</tr>
-			{/if}
-			{#if s.payments.length}
-				<tr class="text-xs text-gray-500">
-					<td></td>
-					<td colspan="8" class="pb-1.5">
-						{#each s.payments as tx (tx.id)}
-							<span class="mr-3">
-								<a class="hover:underline" href={resolve('/transactions/[id]', { id: tx.id })}
-									>Paid by “{tx.description}”, {shortDate(tx.date!)}</a
+						</td>
+						<td colspan="2"></td>
+						<td class="text-right whitespace-nowrap">
+							<button class="text-xs font-medium text-blue-700" onclick={save}>Save</button>
+							<button class="ml-1 text-xs text-gray-500" onclick={() => (edit = null)}
+								>Cancel</button
+							>
+						</td>
+					{:else}
+						<td class="pr-2 whitespace-nowrap">
+							{shortDate(s.row.date)}
+							{#if s.row.date !== s.row.due}<span class="block text-xs text-gray-400"
+									>was {shortDate(s.row.due)}</span
+								>{/if}
+						</td>
+						<td class="pr-2 text-right tabular-nums">{peso(s.row.principal)}</td>
+						<td class="pr-2 text-right tabular-nums"
+							>{s.row.interest ? peso(s.row.interest) : ''}</td
+						>
+						<td class="pr-2 text-right font-medium tabular-nums"
+							>{peso(s.row.principal + s.row.interest)}</td
+						>
+						<td class="pr-2 text-xs">
+							{#each s.row.additionals as a, k (k)}<div>
+									{a.description}
+									{peso(a.amount)}
+								</div>{/each}
+						</td>
+						<td class="pr-2"><span class="rounded px-1.5 py-0.5 text-xs {style}">{label}</span></td>
+						<td class="pr-2 text-right tabular-nums">
+							{#if s.state === 'unpaid' || s.state === 'partly-paid'}{peso(s.remaining)}{/if}
+						</td>
+						<td class="text-right whitespace-nowrap">
+							{#if s.state === 'unpaid' || s.state === 'partly-paid'}
+								<button
+									class="rounded bg-gray-900 px-2 py-0.5 text-xs text-white"
+									onclick={() => record(s.row.due)}>Record</button
 								>
 								<button
-									class="ml-1 underline"
-									onclick={() =>
-										run(() => planUnlink(ledger.chart, tx.id, { ...now(), plans: allPlans() }))}
-									>Unlink</button
+									class="ml-1 text-xs text-gray-600 hover:text-gray-900"
+									onclick={() => (linking = linking === s.row.due ? null : s.row.due)}>Link</button
 								>
-							</span>
-						{/each}
-						({peso(s.paid)} of {peso(s.total)}{rowAdditionals(s.row)
-							? ', additionals included'
-							: ''})
-					</td>
+							{/if}
+							{#if s.state === 'partly-paid'}
+								<button
+									class="ml-1 text-xs text-gray-600 hover:text-gray-900"
+									onclick={() =>
+										run(() =>
+											planMarkRowPaid(
+												ledger.chart,
+												ledger.installments,
+												plan,
+												s.row.due,
+												true,
+												now()
+											)
+										)}>Mark paid</button
+								>
+							{:else if s.state === 'paid' && s.row.settled}
+								<button
+									class="ml-1 text-xs text-gray-600 hover:text-gray-900"
+									onclick={() =>
+										run(() =>
+											planMarkRowPaid(
+												ledger.chart,
+												ledger.installments,
+												plan,
+												s.row.due,
+												false,
+												now()
+											)
+										)}>Mark unpaid</button
+								>
+							{/if}
+							<button
+								class="ml-1 text-xs text-gray-600 hover:text-gray-900"
+								onclick={() => start(s)}>Edit</button
+							>
+						</td>
+					{/if}
 				</tr>
-			{/if}
-		{/each}
-	</tbody>
-</table>
+				{#if linking === s.row.due}
+					<tr class="bg-gray-50 text-xs">
+						<td></td>
+						<td colspan="8" class="py-2">
+							{#if candidates.length === 0}
+								<span class="text-gray-500"
+									>No unlinked Transaction on this plan's Account within 31 days of the row.</span
+								>
+							{:else}
+								<ul class="space-y-1">
+									{#each candidates as tx (tx.id)}
+										<li class="flex items-center gap-3">
+											<span class="w-24 text-gray-500">{shortDate(tx.date!)}</span>
+											<span class="flex-1">{tx.description}</span>
+											<button
+												class="text-blue-700"
+												onclick={() =>
+													run(() =>
+														planLink(
+															ledger.chart,
+															tx.id,
+															{ plan: 'installment', planId: plan.id, due: s.row.due },
+															now()
+														)
+													).then(() => (linking = null))}>Link</button
+											>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+						</td>
+					</tr>
+				{/if}
+				{#if s.payments.length}
+					<tr class="text-xs text-gray-500">
+						<td></td>
+						<td colspan="8" class="pb-1.5">
+							{#each s.payments as tx (tx.id)}
+								<span class="mr-3">
+									<a class="hover:underline" href={resolve('/transactions/[id]', { id: tx.id })}
+										>Paid by “{tx.description}”, {shortDate(tx.date!)}</a
+									>
+									<button
+										class="ml-1 underline"
+										onclick={() =>
+											run(() => planUnlink(ledger.chart, tx.id, { ...now(), plans: allPlans() }))}
+										>Unlink</button
+									>
+								</span>
+							{/each}
+							({peso(s.paid)} of {peso(s.total)}{rowAdditionals(s.row)
+								? ', additionals included'
+								: ''})
+						</td>
+					</tr>
+				{/if}
+			{/each}
+		</tbody>
+	</table>
+</div>
 <div class="mt-3 flex gap-3 text-sm">
 	<button
 		class="text-blue-700"
