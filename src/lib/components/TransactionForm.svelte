@@ -292,7 +292,8 @@
 			<label class="block text-sm">
 				<span class="text-xs font-semibold text-gray-500 uppercase">Bill on</span>
 				<span class="text-xs text-gray-500">
-					(optional) the payment after this day bills the charge; blank bills it from its date</span
+					(optional) the payment after this day bills it (a charge or a refund); blank bills it from
+					its date</span
 				>
 				<input
 					type="date"

@@ -631,6 +631,20 @@ type Partial_ = Omit<
 	| 'carried'
 >;
 
+/**
+ * Whether a Paying source's row shows as done (✓): the Outflow is paid or skipped, or this
+ * source has paid its share. A paid Outflow settles every source, even one that paid less
+ * because another Account or a carried credit covered the rest.
+ */
+export const sourceSettled = (
+	o: Pick<ForecastOutflow, 'status'>,
+	s: Pick<ResolvedSource, 'amount' | 'paid'>
+): boolean => o.status === 'paid' || o.status === 'skipped' || (s.amount > 0 && s.paid >= s.amount);
+
+/** What was paid other than by its Paying sources: other Accounts, or a card's carried credit. */
+export const paidOutsideSources = (o: Pick<ForecastOutflow, 'paid' | 'sources'>): number =>
+	Math.max(0, o.paid - o.sources.reduce((t, s) => t + s.paid, 0));
+
 function finishOutflow(ctx: Ctx, o: Partial_): ForecastOutflow {
 	const covered = o.sources.reduce((s, x) => s + (x.valid ? x.amount : 0), 0);
 	const done = o.status === 'paid' || o.status === 'skipped';
@@ -691,11 +705,26 @@ function outflowsFromStatements(ctx: Ctx, range: DateRange): ForecastOutflow[] {
 						(d) => d.cardId === card.id && d.statementDate === st.statementDate
 					);
 					const last = latestPaymentFrom(chart, card.id);
+					const payments = statementPayments(chart, card.id, st);
+					// A lone source pays what nothing else paid: the balance less other Accounts'
+					// payments and carried credit. Its stored amount only matters in a split, or as the
+					// reserve of an Early allocation.
+					const allocated = ctx.input.scheduled.some(
+						(p) => p.allocates && keyOf(p.allocates) === keyOf(link)
+					);
+					const lone = (accountId: string): PayingSource => ({
+						accountId,
+						amount: Math.max(
+							0,
+							st.balance - st.paid + payments.reduce((t, tx) => t + outOf(tx, accountId), 0)
+						)
+					});
+					const kept = doc && doc.sources.length ? doc.sources : undefined;
 					const { sources, usualAccounts } = resolveSources(
-						doc && doc.sources.length ? doc.sources : undefined,
-						last ? [{ accountId: last, amount: st.balance }] : [],
+						kept?.length === 1 && !allocated ? [lone(kept[0].accountId)] : kept,
+						last ? [lone(last)] : [],
 						ctx.funding,
-						statementPayments(chart, card.id, st)
+						payments
 					);
 					return finishOutflow(ctx, {
 						key: keyOf(link),

@@ -7,6 +7,8 @@
 	import {
 		formatAmount,
 		formatPicks,
+		paidOutsideSources,
+		sourceSettled,
 		paymentsFor,
 		planUndoRecord,
 		recordedWith,
@@ -457,12 +459,16 @@
 						/>
 					{/if}
 					<input
-						class="w-24 rounded border-gray-300 py-0.5 text-right text-xs tabular-nums"
+						class="w-24 rounded border-gray-300 py-0.5 text-right text-xs tabular-nums read-only:bg-gray-50"
 						bind:value={r.amount}
 						inputmode="decimal"
 						aria-label="Amount from {name(r.accountId)}"
+						readonly={!!o.statement && rows.length === 1}
+						title={o.statement && rows.length === 1
+							? 'A lone source pays what the Statement still owes; add another source to split it'
+							: undefined}
 					/>
-					{#if saved && saved.amount > 0 && saved.paid >= saved.amount}
+					{#if saved && sourceSettled(o, saved)}
 						<span class="text-xs text-emerald-700">Paid</span>
 					{:else if saved?.valid && !dirty}
 						<button class="text-xs underline" onclick={() => record(r.accountId)}>Record</button>
@@ -502,7 +508,9 @@
 				{/each}
 			</select>
 			<span class="text-xs text-gray-500"
-				>sources {formatAmount(covered)} of {formatAmount(o.total)}</span
+				>sources {formatAmount(covered)} of {formatAmount(o.total)}{paidOutsideSources(o)
+					? ` · ${formatAmount(paidOutsideSources(o))} paid otherwise`
+					: ''}</span
 			>
 		</div>
 		{#if dirty}

@@ -2,7 +2,7 @@
 // cleared / pending toggle. Pure TypeScript, no Firebase imports.
 import type { Chart, IsoDate } from './chart.ts';
 import type { Transaction } from './schemas.ts';
-import { kindOf, type TransactionKind } from './transactions.ts';
+import { billsLater, kindOf, type TransactionKind } from './transactions.ts';
 import { MAX_BULK, type ChartWrite } from './writes.ts';
 
 export type JournalFilters = {
@@ -143,8 +143,8 @@ export function planQuickChange(
 }
 
 /**
- * Sets (or with null, clears) the bill date of each Transaction: the day a charge on a Liability
- * is billed from, so a later payment bills it. Only `billOn` changes. Transactions already as asked
+ * Sets (or with null, clears) the bill date of each Transaction: the day a charge on (or a refund
+ * onto) a Liability is billed from, so a later payment bills it. Only `billOn` changes. Transactions already as asked
  * are skipped. Throws when any can't take it, so a bulk change applies to all or none.
  */
 export function planBillOn(
@@ -160,10 +160,10 @@ export function planBillOn(
 		if (!tx) throw new Error('This Transaction no longer exists');
 		if ((tx.billOn ?? null) === billOn) continue;
 		if (billOn !== null) {
-			const charges = tx.entries.some(
-				(e) => e.amount < 0 && chart.account(e.accountId)?.type === 'liability'
-			);
-			if (!charges) throw new Error(`"${tx.description}" charges no Liability`);
+			const side = (out: boolean) =>
+				tx.entries.filter((e) => e.amount < 0 === out).map((e) => e.accountId);
+			if (!billsLater(chart, side(true), side(false)))
+				throw new Error(`"${tx.description}" charges no Liability`);
 			if (tx.date && billOn < tx.date)
 				throw new Error(`"${tx.description}" would be billed before its date`);
 		}

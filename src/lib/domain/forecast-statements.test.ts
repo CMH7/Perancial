@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { buildChart } from './chart.ts';
-import { buildForecast, laterPayments, type ForecastInput } from './forecast.ts';
+import {
+	buildForecast,
+	laterPayments,
+	paidOutsideSources,
+	sourceSettled,
+	type ForecastInput
+} from './forecast.ts';
 import { planBillWithPayment } from './forecast-add.ts';
 import { planSetSources } from './forecast-sources.ts';
 import { forecastRecordDraft, recordQuery } from './forecast-record.ts';
@@ -149,6 +155,71 @@ describe('Credit Card Statements in a Forecast', () => {
 		);
 		expect(view.outflows[0].sources.map((s) => [s.accountId, s.amount])).toEqual([['bank', 50000]]);
 		expect(view.outflows[0].statement?.entered).toBeNull();
+	});
+
+	it('have a lone Paying source follow the balance, not its stored amount', () => {
+		const view = buildForecast(
+			input([charge('lunch', '2026-11-05', 50000)], {
+				statements: [entered(48000, [{ accountId: 'bank', amount: 50000 }])]
+			}),
+			DEC_15
+		);
+		expect(view.outflows[0].sources.map((s) => [s.accountId, s.amount])).toEqual([['bank', 48000]]);
+	});
+
+	it('leave a lone Paying source only what other Accounts did not pay', () => {
+		// The October Statement is overpaid by 500 from the wallet; that 500 pays November first.
+		const txs = [
+			charge('earlier', '2026-10-05', 10000),
+			pay('over', '2026-10-25', 10500, 'wallet'),
+			charge('lunch', '2026-11-05', 50000),
+			pay('p', '2026-11-28', 49500)
+		];
+		const [o] = buildForecast(
+			input(txs, {
+				today: '2026-11-30',
+				statements: [entered(null, [{ accountId: 'bank', amount: 50000 }])]
+			}),
+			DEC_15
+		).outflows;
+		expect(o.status).toBe('paid');
+		expect(o.sources).toEqual([{ accountId: 'bank', amount: 49500, paid: 49500, valid: true }]);
+		expect(paidOutsideSources(o)).toBe(500);
+	});
+
+	it('keep split Paying sources as stored', () => {
+		const sources = [
+			{ accountId: 'bank', amount: 30000 },
+			{ accountId: 'wallet', amount: 20000 }
+		];
+		const [o] = buildForecast(
+			input([charge('lunch', '2026-11-05', 50000)], { statements: [entered(48000, sources)] }),
+			DEC_15
+		).outflows;
+		expect(o.sources.map((s) => [s.accountId, s.amount])).toEqual([
+			['bank', 30000],
+			['wallet', 20000]
+		]);
+	});
+
+	it('settle every Paying source once the Statement is paid, even one that paid less', () => {
+		const sources = [
+			{ accountId: 'bank', amount: 30000 },
+			{ accountId: 'wallet', amount: 20000 }
+		];
+		const txs = [charge('lunch', '2026-11-05', 50000), pay('p', '2026-11-28', 50000)];
+		const [o] = buildForecast(
+			input(txs, { today: '2026-11-30', statements: [entered(null, sources)] }),
+			DEC_15
+		).outflows;
+		const wallet = o.sources.find((s) => s.accountId === 'wallet')!;
+		expect(wallet.paid).toBe(0);
+		expect(sourceSettled(o, wallet)).toBe(true);
+		const unpaid = buildForecast(
+			input([charge('lunch', '2026-11-05', 50000)], { statements: [entered(null, sources)] }),
+			DEC_15
+		).outflows[0];
+		expect(unpaid.sources.map((s) => sourceSettled(unpaid, s))).toEqual([false, false]);
 	});
 
 	it('carry over to today’s Forecast while unpaid after their Cut-off', () => {
