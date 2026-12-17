@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildChart } from './chart.ts';
-import { buildForecast, expectedAtEnd, shortAtEnd } from './forecast.ts';
+import { buildForecast, expectedAtEnd, shortAtEnd, shortBy } from './forecast.ts';
 import type { Forecast, PlanLine, RepeatRule, Scheduled, Transaction } from './schemas.ts';
 import { account, now, opening, roots, tx } from './test-fixtures.ts';
 
@@ -98,5 +98,19 @@ describe('Short', () => {
 	it('falls back to Planned left for a Cut-off already over', () => {
 		const view = buildForecast(input, '2026-10-31');
 		expect(shortAtEnd(view, new Map())).toBe(view.totals.short);
+	});
+
+	it('names each Funding Account that adds to it, and by how much', () => {
+		const lean = { ...input, chart: buildChart(accounts, [opening('bank', 100_000)]) };
+		const noPay = { ...lean, scheduled: [rent, rent20] };
+		const view = buildForecast(noPay, '2026-11-15');
+		expect(shortBy(view, expectedAtEnd(noPay, '2026-11-15'))).toEqual([
+			{ accountId: 'bank', amount: -500_000 }
+		]);
+		expect(shortBy(buildForecast(lean, '2026-11-15'), expectedAtEnd(lean, '2026-11-15'))).toEqual(
+			[]
+		);
+		const over = buildForecast(input, '2026-10-31');
+		expect(shortBy(over, new Map()).reduce((s, x) => s + x.amount, 0)).toBe(over.totals.short);
 	});
 });

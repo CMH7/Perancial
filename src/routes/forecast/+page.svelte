@@ -15,6 +15,7 @@
 		buildForecast,
 		expectedAtEnd,
 		shortAtEnd,
+		shortBy,
 		cutoffOf,
 		formatAmount,
 		formatPicks,
@@ -337,15 +338,64 @@
 					>
 						Unfunded <b class="tabular-nums">{formatAmount(view.totals.unfunded)}</b>
 					</div>
-					<div
-						class="rounded-lg border px-3 py-1.5 {short
+					<button
+						type="button"
+						popovertarget="short-help"
+						class="rounded-lg border px-3 py-1.5 text-left {short
 							? 'border-red-300 bg-red-50 text-red-700'
 							: 'bg-white'}"
-						title={expected.size
-							? 'Funding Accounts expected to end this Cut-off below zero, added up'
-							: 'Funding Accounts whose Planned left is below zero, added up'}
+						aria-label="Short {formatAmount(short)}: what this means"
 					>
 						Short <b class="tabular-nums">{formatAmount(short)}</b>
+						<span class="ml-1 text-xs opacity-70" aria-hidden="true">ⓘ</span>
+					</button>
+					<div
+						id="short-help"
+						popover
+						ontoggle={(e) => {
+							// The lanes make this page wider than a phone; open where the screen is panned to.
+							const el = e.currentTarget;
+							const vv = window.visualViewport;
+							el.style.left =
+								e.newState === 'open' && vv && vv.width < 640 ? `${vv.offsetLeft + 16}px` : '';
+						}}
+						class="fixed top-36 right-auto left-4 m-0 w-[min(26rem,calc(100vw-2rem))] rounded-lg border bg-white p-4 text-sm text-gray-800 shadow-lg backdrop:bg-black/20 sm:right-6 sm:left-auto"
+					>
+						<p class="font-semibold">Short {formatAmount(short)}</p>
+						{#if expected.size}
+							<p class="mt-1 text-gray-600">
+								Funding Accounts expected to end this Cut-off below zero, added up: each one's
+								Balance today, plus Pay still to come, less Outflows still to pay from it.
+							</p>
+						{:else}
+							<p class="mt-1 text-gray-600">
+								This Cut-off is over, so Short reads each Funding Account's <b>Planned left</b>: the
+								Pay planned into it this Cut-off less the Outflows planned from it. Money already in
+								the Account is not counted, so an Account that paid from savings or an earlier
+								Cut-off's money shows here even when everything is paid.
+							</p>
+						{/if}
+						{#if shortBy(view, expected).length}
+							<ul class="mt-2 divide-y border-y">
+								{#each shortBy(view, expected) as x (x.accountId)}
+									<li class="flex justify-between gap-3 py-1">
+										<span class="truncate">{name(x.accountId)}</span>
+										<span class="text-red-700 tabular-nums">{formatAmount(x.amount)}</span>
+									</li>
+								{/each}
+							</ul>
+						{:else}
+							<p class="mt-2 text-gray-600">No Funding Account ends below zero.</p>
+						{/if}
+						<p class="mt-2 text-xs text-gray-500">
+							Unfunded is different: Outflows with no Paying source picked.
+						</p>
+						<button
+							type="button"
+							popovertarget="short-help"
+							popovertargetaction="hide"
+							class="mt-3 rounded border px-2 py-0.5 text-xs">Close</button
+						>
 					</div>
 				</div>
 			</div>

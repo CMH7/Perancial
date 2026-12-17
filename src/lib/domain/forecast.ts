@@ -997,9 +997,21 @@ export function expectedAtEnd(input: ForecastInput, cutoff: IsoDate): Map<string
  */
 export function shortAtEnd(view: ForecastView, expected: Map<string, number>): number {
 	if (expected.size === 0) return view.totals.short;
+	return shortBy(view, expected).reduce((s, x) => s + x.amount, 0);
+}
+
+/**
+ * The Funding Accounts that make up Short, each with its (negative) amount: Expected at end while
+ * the Cut-off runs, Planned left once it is over.
+ */
+export function shortBy(
+	view: ForecastView,
+	expected: Map<string, number>
+): { accountId: string; amount: number }[] {
 	return view.lanes
 		.filter((l) => l.funding)
-		.reduce((s, l) => s + Math.min(0, expected.get(l.accountId) ?? l.plannedLeft), 0);
+		.map((l) => ({ accountId: l.accountId, amount: expected.get(l.accountId) ?? l.plannedLeft }))
+		.filter((x) => x.amount < 0);
 }
 
 function buildLanes(
