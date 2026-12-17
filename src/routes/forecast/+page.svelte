@@ -289,7 +289,9 @@
 
 <div class="flex">
 	<!-- Fills the window under the nav bar: the header stays put and only the lanes area scrolls. -->
-	<main class="flex h-[calc(100dvh-var(--nav-h,0px))] min-w-0 flex-1 flex-col px-4 pt-6">
+	<main
+		class="flex h-[calc(100dvh-var(--nav-h,0px)-var(--tab-h,0px))] min-w-0 flex-1 flex-col px-4 pt-6"
+	>
 		{#if ledger.error}
 			<p class="rounded-lg bg-red-50 p-4 text-sm text-red-800">{ledger.error}</p>
 		{:else if !view}

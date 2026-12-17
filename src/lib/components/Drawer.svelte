@@ -1,5 +1,6 @@
 <script lang="ts">
-	// A side drawer floating over the right of a page (the page keeps its width). Every drawer opens
+	// A side drawer floating over the right of a page (the page keeps its width). On phones it
+	// takes the whole width and can't be resized. Every drawer opens
 	// at the same width, the New Transaction drawer's; drag its left edge (or focus it and use the
 	// arrow keys) to resize, and every drawer follows, remembered on this browser. Esc, or a click
 	// outside it, calls `onclose` (see overlays.svelte.ts).
@@ -83,8 +84,11 @@
 	bind:this={el}
 	role="complementary"
 	aria-label={label}
-	class="fixed inset-y-0 right-0 z-40 border-l bg-white shadow-2xl {dragging ? 'select-none' : ''}"
+	class="fixed inset-y-0 right-0 z-40 border-l bg-white shadow-2xl max-sm:w-full! {dragging
+		? 'select-none'
+		: ''}"
 	style:width="{width}px"
+	style:--tab-h="0px"
 >
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 	<div
@@ -95,7 +99,7 @@
 		aria-valuemin={MIN}
 		tabindex="0"
 		title="Drag to resize"
-		class="absolute inset-y-0 left-0 z-10 w-1.5 cursor-col-resize hover:bg-sky-300 focus:bg-sky-400 focus:outline-none {dragging
+		class="absolute inset-y-0 left-0 z-10 w-1.5 cursor-col-resize hover:bg-sky-300 focus:bg-sky-400 focus:outline-none max-sm:hidden {dragging
 			? 'bg-sky-400'
 			: ''}"
 		onpointerdown={down}
@@ -105,5 +109,7 @@
 			remember();
 		}}
 	></div>
-	<div class="h-full overflow-y-auto p-6">{@render children()}</div>
+	<div class="h-full overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6">
+		{@render children()}
+	</div>
 </div>

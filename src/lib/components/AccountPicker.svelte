@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Searchable Account picker: a combobox whose popup lists Accounts with their path and
 	// Balance, filtered by Account Type and sorted. Search, filter and sort live in the domain.
+	// On phones the popup fills the screen.
 	import {
 		ACCOUNT_TYPE_GUIDE,
 		formatAmount,
@@ -11,6 +12,7 @@
 		type PickerSort
 	} from '#lib/domain/index.ts';
 	import { tick } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import CreateAccountForm from './CreateAccountForm.svelte';
 	import Modal from './Modal.svelte';
 
@@ -58,6 +60,8 @@
 	let search: HTMLInputElement | undefined = $state();
 	let listEl: HTMLUListElement | undefined = $state();
 	let pos = $state({ top: 0, left: 0, width: 0, maxHeight: 0 });
+	// On phones the list fills the screen instead of hanging under the trigger.
+	const phone = new MediaQuery('width < 40rem');
 
 	type Row = { id: string; item?: PickerItem; header?: string };
 	const rows = $derived.by<Row[]>(() => {
@@ -182,7 +186,7 @@
 	aria-haspopup="listbox"
 	{disabled}
 	title={picked?.label}
-	class="flex min-w-0 items-center gap-1 rounded border border-gray-300 bg-white px-2 py-1 text-left text-sm disabled:opacity-50 {klass}"
+	class="flex min-w-0 items-center gap-1 rounded border border-gray-300 bg-white px-2 py-1 text-left text-sm disabled:opacity-50 max-sm:min-h-10 max-sm:text-base {klass}"
 	onclick={() => (open ? close() : show())}
 	onkeydown={triggerKey}
 >
@@ -197,12 +201,20 @@
 {#if open}
 	<div
 		bind:this={popup}
-		class="fixed z-[60] flex flex-col rounded-lg border bg-white text-sm shadow-2xl"
-		style:top="{pos.top}px"
-		style:left="{pos.left}px"
-		style:width="{pos.width}px"
-		style:max-height="{pos.maxHeight}px"
+		class="fixed z-[60] flex flex-col bg-white text-sm {phone.current
+			? 'inset-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+			: 'rounded-lg border shadow-2xl'}"
+		style:top={phone.current ? undefined : `${pos.top}px`}
+		style:left={phone.current ? undefined : `${pos.left}px`}
+		style:width={phone.current ? undefined : `${pos.width}px`}
+		style:max-height={phone.current ? undefined : `${pos.maxHeight}px`}
 	>
+		{#if phone.current}
+			<div class="flex items-center justify-between border-b px-3 py-2">
+				<span class="font-semibold">{label ?? placeholder}</span>
+				<button type="button" class="px-2 py-1 text-sky-700" onclick={() => close()}>Cancel</button>
+			</div>
+		{/if}
 		<div class="space-y-2 border-b p-2">
 			<div class="flex gap-1">
 				<input
@@ -257,19 +269,25 @@
 				{:else}
 					{@const i = choices.indexOf(row)}
 					{@const extra = row.item && note?.(row.id)}
+					<!-- The search box drives the keyboard (aria-activedescendant); the click is for touch. -->
+					<!-- svelte-ignore a11y_click_events_have_key_events -->
 					<li
 						id="{uid}-{row.id}"
 						role="option"
 						aria-selected={row.id === value}
 						data-active={i === active}
-						class="flex cursor-pointer items-baseline gap-2 px-3 py-1.5 {i === active
+						class="flex cursor-pointer items-baseline gap-2 px-3 py-1.5 max-sm:py-3 {i === active
 							? 'bg-sky-50'
 							: ''} {row.id === value ? 'font-medium' : ''}"
 						onpointerenter={() => (active = i)}
 						onpointerdown={(e) => {
+							// A mouse picks on press, keeping focus in the search. A finger picks on
+							// release (click), so a swipe that scrolls the list doesn't pick.
+							if (e.pointerType !== 'mouse') return;
 							e.preventDefault();
 							pick(row.id);
 						}}
+						onclick={() => pick(row.id)}
 					>
 						{#if row.item}
 							<span class="min-w-0 flex-1">
