@@ -83,7 +83,7 @@
 	bind:this={el}
 	role="complementary"
 	aria-label={label}
-	class="fixed inset-y-0 right-0 z-40 border-l bg-white shadow-2xl {dragging ? 'select-none' : ''}"
+	class="fixed inset-y-0 right-0 z-40 border-l bg-white shadow-2xl max-sm:w-full! {dragging ? 'select-none' : ''}"
 	style:width="{width}px"
 >
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -95,7 +95,7 @@
 		aria-valuemin={MIN}
 		tabindex="0"
 		title="Drag to resize"
-		class="absolute inset-y-0 left-0 z-10 w-1.5 cursor-col-resize hover:bg-sky-300 focus:bg-sky-400 focus:outline-none {dragging
+		class="absolute inset-y-0 left-0 z-10 w-1.5 cursor-col-resize max-sm:hidden hover:bg-sky-300 focus:bg-sky-400 focus:outline-none {dragging
 			? 'bg-sky-400'
 			: ''}"
 		onpointerdown={down}
@@ -105,5 +105,5 @@
 			remember();
 		}}
 	></div>
-	<div class="h-full overflow-y-auto p-6">{@render children()}</div>
+	<div class="h-full overflow-y-auto p-4 sm:p-6">{@render children()}</div>
 </div>

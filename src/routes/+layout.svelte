@@ -13,15 +13,23 @@
 	import { dialogOpen, isTyping } from '#lib/overlays.svelte.ts';
 	import { ledger } from '#lib/ledger.svelte.ts';
 	import type { LayoutProps } from './$types';
+	// PROTOTYPE (throwaway): mobile shell variants, see src/lib/prototype/.
+	import PrototypeSwitcher from '#lib/prototype/PrototypeSwitcher.svelte';
+	import ShellA from '#lib/prototype/ShellA.svelte';
+	import ShellB from '#lib/prototype/ShellB.svelte';
+	import ShellC from '#lib/prototype/ShellC.svelte';
+	import { shell } from '#lib/prototype/mobile-shell.svelte.ts';
 
 	let { data, children }: LayoutProps = $props();
 
 	// The nav bar sticks to the top; pages that fill the window (Forecast) size themselves to
 	// the space under it with `var(--nav-h)`.
 	let navHeight = $state(0);
+	let mobileNavHeight = $state(0);
 	$effect(() => {
-		document.documentElement.style.setProperty('--nav-h', `${navHeight}px`);
+		document.documentElement.style.setProperty('--nav-h', `${navHeight || mobileNavHeight}px`);
 	});
+	$effect(() => shell.set(page.url.searchParams.get('variant')));
 
 	// Live Accounts and Transactions while the owner is signed in. Keyed on the UID alone:
 	// `data` is a new object on every navigation, which must not restart the listeners.
@@ -61,7 +69,7 @@
 {#if data.owner}
 	<header
 		bind:offsetHeight={navHeight}
-		class="sticky top-0 z-30 flex items-center justify-between border-b bg-white px-6 py-3 text-sm"
+		class="sticky top-0 z-30 hidden items-center justify-between border-b bg-white px-6 py-3 text-sm lg:flex"
 	>
 		<nav class="flex items-center gap-4">
 			<a href={resolve('/')} class="text-base"><Wordmark /></a>
@@ -108,6 +116,16 @@
 			</a>
 		</div>
 	</header>
+	<div class="contents lg:hidden">
+		{#if shell.variant === 'A'}
+			<ShellA bind:navHeight={mobileNavHeight} onnew={() => (recording = !recording)} />
+		{:else if shell.variant === 'B'}
+			<ShellB bind:navHeight={mobileNavHeight} onnew={() => (recording = !recording)} />
+		{:else}
+			<ShellC bind:navHeight={mobileNavHeight} onnew={() => (recording = !recording)} />
+		{/if}
+	</div>
+	{#if import.meta.env.DEV}<PrototypeSwitcher />{/if}
 {/if}
 
 {@render children()}

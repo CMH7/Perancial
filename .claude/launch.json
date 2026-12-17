@@ -4,8 +4,30 @@
 		{
 			"name": "dev",
 			"runtimeExecutable": "bun",
-			"runtimeArgs": ["run", "dev", "--", "--port", "5180", "--strictPort"],
+			"runtimeArgs": [
+				"run",
+				"dev",
+				"--",
+				"--port",
+				"5180",
+				"--strictPort"
+			],
 			"port": 5180,
+			"autoPort": false
+		},
+		{
+			"name": "dev-mobile-proto",
+			"runtimeExecutable": "bun",
+			"runtimeArgs": [
+				"run",
+				"dev",
+				"--",
+				"--port",
+				"5181",
+				"--strictPort",
+				"--host"
+			],
+			"port": 5181,
 			"autoPort": false
 		}
 	]
