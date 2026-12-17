@@ -167,7 +167,7 @@
 					inputmode="decimal"
 					placeholder="varies"
 					aria-label="Amount"
-					class="w-32 rounded border-gray-300 text-right text-sm tabular-nums"
+					class="w-28 shrink-0 rounded border-gray-300 text-right text-sm tabular-nums sm:w-32"
 				/>
 				{#if lines.length > 1}
 					<button
@@ -420,8 +420,11 @@
 			class="w-full rounded border-gray-300 text-sm"></textarea>
 	</section>
 
-	<div class="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-		{#if saveError}<p class="mr-auto text-red-600">{saveError}</p>{/if}
+	<!-- On phones the buttons stick to the bottom of the screen (above the tab bar). -->
+	<div
+		class="flex flex-wrap items-center justify-end gap-2 border-t pt-4 max-sm:sticky max-sm:bottom-[var(--tab-h,0px)] max-sm:z-10 max-sm:-mx-4 max-sm:bg-white max-sm:px-4 max-sm:pb-3"
+	>
+		{#if saveError}<p class="mr-auto text-red-600 max-sm:w-full">{saveError}</p>{/if}
 		{#if tried && ev.errors.length}<p class="mr-auto text-xs text-red-600">
 				Fix the highlighted fields first.
 			</p>{/if}
@@ -429,12 +432,13 @@
 			<button
 				type="button"
 				onclick={oncancel}
-				class="rounded-md border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50">Cancel</button
+				class="rounded-md border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 max-sm:flex-1"
+				>Cancel</button
 			>
 		{/if}
 		<button
 			disabled={saving}
-			class="rounded-md bg-gray-900 px-5 py-2 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+			class="rounded-md bg-gray-900 px-5 py-2 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40 max-sm:flex-1"
 			>{saving ? 'Saving…' : submitLabel}</button
 		>
 	</div>

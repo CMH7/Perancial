@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { onAuthStateChanged } from 'firebase/auth';
 	import { auth } from '#lib/firebase/app.ts';
+	import MobileNav from '#lib/components/MobileNav.svelte';
 	import NewTransactionDrawer from '#lib/components/NewTransactionDrawer.svelte';
 	import NotificationBell from '#lib/components/NotificationBell.svelte';
 	import Wordmark from '#lib/components/Wordmark.svelte';
@@ -17,10 +18,12 @@
 	let { data, children }: LayoutProps = $props();
 
 	// The nav bar sticks to the top; pages that fill the window (Forecast) size themselves to
-	// the space under it with `var(--nav-h)`.
+	// the space under it with `var(--nav-h)`, and above the phone tab bar with `var(--tab-h)`.
+	// Only one of the two nav bars shows (the desktop one from `lg` up), so the other measures 0.
 	let navHeight = $state(0);
+	let mobileNavHeight = $state(0);
 	$effect(() => {
-		document.documentElement.style.setProperty('--nav-h', `${navHeight}px`);
+		document.documentElement.style.setProperty('--nav-h', `${navHeight || mobileNavHeight}px`);
 	});
 
 	// Live Accounts and Transactions while the owner is signed in. Keyed on the UID alone:
@@ -61,7 +64,7 @@
 {#if data.owner}
 	<header
 		bind:offsetHeight={navHeight}
-		class="sticky top-0 z-30 flex items-center justify-between border-b bg-white px-6 py-3 text-sm"
+		class="sticky top-0 z-30 hidden items-center justify-between border-b bg-white px-6 py-3 text-sm lg:flex"
 	>
 		<nav class="flex items-center gap-4">
 			<a href={resolve('/')} class="text-base"><Wordmark /></a>
@@ -108,6 +111,13 @@
 			</a>
 		</div>
 	</header>
+	<div class="contents lg:hidden">
+		<MobileNav
+			bind:navHeight={mobileNavHeight}
+			{recording}
+			onnew={() => (recording = !recording)}
+		/>
+	</div>
 {/if}
 
 {@render children()}

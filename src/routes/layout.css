@@ -177,6 +177,8 @@
 body {
 	@apply bg-gray-100 text-gray-900;
 	background-image: var(--grain);
+	/* Room for the phone tab bar (0 where there is none), so a page's end isn't hidden under it. */
+	padding-bottom: var(--tab-h, 0px);
 }
 
 /* Paper: every white surface (cards, panes, drawers, dialogs, popovers) carries the grain;
@@ -189,9 +191,24 @@ dialog {
 	box-shadow: var(--paper-shadow);
 }
 
-/* The main area's padding on every page except Forecast and Settings: roomier on wide screens. */
+/* Phones: form controls at 16px, so iOS doesn't zoom the page when one gets focus, and tall
+   enough to tap. Unlayered, so it wins over the `text-sm` / `py-1` utilities on the controls. */
+@media (width < 40rem) {
+	:is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+		font-size: 16px;
+	}
+	:is(input:not([type='checkbox'], [type='radio'], [type='range']), select) {
+		min-height: 2.5rem;
+	}
+}
+
+/* The main area's padding on every page except Forecast and Settings: tight on phones, roomier
+   on wide screens. */
 @utility page-pad {
-	padding: 1.5rem 2rem;
+	padding: 1rem;
+	@media (width >= 40rem) {
+		padding: 1.5rem 2rem;
+	}
 	@media (width >= 80rem) {
 		padding-inline: 3rem;
 	}

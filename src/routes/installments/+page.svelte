@@ -30,7 +30,7 @@
 	{:else if !ledger.ready}
 		<p class="text-sm text-gray-500">Loading your plans…</p>
 	{:else}
-		<div class="mb-4 flex items-baseline justify-between gap-4">
+		<div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 			<h1 class="text-2xl font-semibold">Due by cut-off</h1>
 			<label class="flex items-center gap-2 text-sm text-gray-600">
 				<input type="checkbox" bind:checked={showAll} class="rounded" /> Show all remaining rows
@@ -60,10 +60,13 @@
 					</h2>
 					<ul class="divide-y rounded-xl border bg-white">
 						{#each g.items as { plan, status, of } (`${plan.id}:${status.row.due}`)}
-							<li class="flex items-center gap-3 px-4 py-2 text-sm">
-								<span class="w-28 text-gray-500">{shortDate(status.row.date)}</span>
+							<!-- Phones: plan and amount on the first line, date and Record under them. -->
+							<li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
+								<span class="w-28 text-gray-500 max-sm:order-3 max-sm:w-auto max-sm:text-xs"
+									>{shortDate(status.row.date)}</span
+								>
 								<a
-									class="flex-1 hover:underline"
+									class="min-w-0 flex-1 hover:underline max-sm:order-1 max-sm:basis-[55%]"
 									href={resolve('/installments/[id]', { id: plan.id })}
 								>
 									{plan.title}
@@ -72,9 +75,11 @@
 											>partly paid</span
 										>{/if}
 								</a>
-								<span class="w-32 text-right tabular-nums">{peso(status.remaining)}</span>
+								<span class="w-32 text-right tabular-nums max-sm:order-2 max-sm:w-auto"
+									>{peso(status.remaining)}</span
+								>
 								<button
-									class="rounded bg-gray-900 px-2 py-0.5 text-xs text-white"
+									class="rounded bg-gray-900 px-2 py-0.5 text-xs text-white max-sm:order-4 max-sm:ml-auto max-sm:py-1"
 									onclick={() => record(plan.id, status.row.due)}>Record</button
 								>
 							</li>

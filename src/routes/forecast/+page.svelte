@@ -174,10 +174,16 @@
 	let onlyKey = $state<string | null>(null);
 	let pressTimer: ReturnType<typeof setTimeout> | undefined;
 	let pressAt: { x: number; y: number } | null = null;
+	// On a touch screen a tap opens the card (there is no double-click), and the tap that ends a
+	// hold only shows the menu.
+	let touching = false;
+	let held = false;
 	function pressStart(e: PointerEvent, ref: CardRef) {
 		const { clientX: x, clientY: y } = e;
+		touching = e.pointerType !== 'mouse';
+		held = false;
 		pressAt = { x, y };
-		pressTimer = setTimeout(() => ((menu = { ref, x, y }), (pressAt = null)), 550);
+		pressTimer = setTimeout(() => ((menu = { ref, x, y }), (pressAt = null), (held = true)), 550);
 	}
 	function pressEnd() {
 		clearTimeout(pressTimer);
@@ -289,8 +295,11 @@
 </script>
 
 <div class="flex">
-	<!-- Fills the window under the nav bar: the header stays put and only the lanes area scrolls. -->
-	<main class="flex h-[calc(100dvh-var(--nav-h,0px))] min-w-0 flex-1 flex-col px-4 pt-6">
+	<!-- Fills the window under the nav bar: the header stays put and only the lanes area scrolls.
+	     On phones the page scrolls instead, and the lanes swipe sideways one at a time. -->
+	<main
+		class="flex min-w-0 flex-1 flex-col px-4 pt-4 md:h-[calc(100dvh-var(--nav-h,0px)-var(--tab-h,0px))] md:pt-6"
+	>
 		{#if ledger.error}
 			<p class="rounded-lg bg-red-50 p-4 text-sm text-red-800">{ledger.error}</p>
 		{:else if !view}
@@ -298,13 +307,13 @@
 		{:else}
 			<div class="mb-4 flex flex-wrap items-end justify-between gap-3">
 				<div>
-					<div class="flex items-center gap-2">
+					<div class="flex flex-wrap items-center gap-2">
 						<button
 							class="rounded border px-2 py-0.5"
 							aria-label="Previous Cut-off"
 							onclick={() => go(previousCutoff(cutoff))}>←</button
 						>
-						<h1 class="text-2xl font-semibold">Forecast · {shortDate(cutoff)}</h1>
+						<h1 class="text-xl font-semibold sm:text-2xl">Forecast · {shortDate(cutoff)}</h1>
 						<button
 							class="rounded border px-2 py-0.5"
 							aria-label="Next Cut-off"
@@ -440,9 +449,12 @@
 				{#if !view.storedFunding}<span class="text-xs text-gray-500"
 						>Same as the previous Cut-off until you change them.</span
 					>{/if}
-				<span class="text-xs text-gray-400"
+				<span class="text-xs text-gray-400 pointer-coarse:hidden"
 					>Click selects · double-click opens · drag moves a source · Ctrl+C then click a lane
 					splits it · right-click or hold for more</span
+				>
+				<span class="hidden text-xs text-gray-400 pointer-coarse:inline"
+					>Tap opens · hold for more · swipe for the next Funding Account</span
 				>
 			</div>
 
@@ -481,7 +493,7 @@
 					}}
 					onpointerdown={(e) => pressStart(e, { key: o.key, from })}
 					onpointerup={pressEnd}
-					class="mt-1 block w-full rounded border px-2 py-1 text-left text-sm {dropAt?.lane ===
+					class="mt-1 block w-full rounded border px-2 py-1 text-left text-sm pointer-coarse:py-2 pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] {dropAt?.lane ===
 						from && dropAt?.key === o.key
 						? dropAt.after
 							? 'shadow-[0_3px_0_var(--color-sky-500)]'
@@ -493,6 +505,8 @@
 						: ''} {settled ? 'text-gray-400' : ''}"
 					onclick={(e) => {
 						e.stopPropagation();
+						if (held) return void (held = false);
+						if (touching) return void ((openKey = o.key), (adding = null), (managing = false));
 						selected = { key: o.key, from };
 					}}
 					ondblclick={() => ((openKey = o.key), (adding = null), (managing = false))}
@@ -529,10 +543,12 @@
 				</p>
 			{/if}
 
-			<div class="flex min-h-0 flex-1 items-start gap-3 overflow-auto pb-4">
+			<div
+				class="flex min-h-0 flex-1 items-start gap-3 overflow-auto pb-4 max-md:-mx-4 max-md:snap-x max-md:snap-mandatory max-md:scroll-px-4 max-md:px-4"
+			>
 				{#if unfundedItems.length}
 					<section
-						class="w-64 shrink-0 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50 p-3"
+						class="w-64 shrink-0 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50 p-3 max-md:w-[85vw] max-md:snap-start"
 						aria-label="Unfunded"
 					>
 						<h2 class="font-semibold text-amber-900">Unfunded</h2>
@@ -552,7 +568,7 @@
 					<section
 						tabindex={copied && lane.funding ? 0 : -1}
 						onkeydown={(e) => e.key === 'Enter' && lane.funding && laneClick(lane.accountId)}
-						class="w-72 shrink-0 rounded-xl border bg-white p-3 {lane.funding
+						class="w-72 shrink-0 rounded-xl border bg-white p-3 max-md:w-[85vw] max-md:snap-start {lane.funding
 							? ''
 							: 'opacity-60'} {overLane === lane.accountId
 							? 'ring-2 ring-sky-400'
@@ -811,7 +827,7 @@
 	{#if mo}
 		<div
 			class="fixed z-50 w-64 rounded-lg border bg-white py-1 text-sm shadow-xl"
-			style="left: {menu.x}px; top: {menu.y}px"
+			style="left: min({menu.x}px, calc(100vw - 16.5rem)); top: min({menu.y}px, calc(100dvh - 14rem))"
 			role="menu"
 		>
 			<p class="px-3 py-1 text-xs text-gray-500">{mo.label}</p>

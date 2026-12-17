@@ -20,7 +20,7 @@
 <dialog
 	bind:this={dialog}
 	oncancel={(e) => e.preventDefault()}
-	class="m-auto max-h-[90vh] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-white p-6 shadow-2xl backdrop:bg-black/30"
+	class="m-auto max-h-[90dvh] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-xl bg-white p-4 shadow-2xl backdrop:bg-black/30 sm:p-6"
 >
 	{@render children()}
 </dialog>

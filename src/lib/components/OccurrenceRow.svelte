@@ -91,14 +91,18 @@
 <li
 	class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm {status.overdue ? 'bg-amber-50' : ''}"
 >
-	<div class="w-24 shrink-0">
+	<!-- Phones: description and amount on the first line, date and actions under them. -->
+	<div class="w-24 shrink-0 max-sm:order-3 max-sm:w-auto max-sm:text-xs">
 		<div class={status.overdue ? 'font-medium text-amber-800' : ''}>{shortDate(occ.date)}</div>
 		{#if occ.date !== occ.due}<div class="text-xs text-gray-500">
 				moved from {shortDate(occ.due)}
 			</div>{/if}
 		{#if status.overdue}<div class="text-xs text-amber-700">overdue</div>{/if}
 	</div>
-	<a href={resolve('/scheduled/[id]', { id: view.plan.id })} class="min-w-0 flex-1 hover:underline">
+	<a
+		href={resolve('/scheduled/[id]', { id: view.plan.id })}
+		class="min-w-0 flex-1 hover:underline max-sm:order-1 max-sm:basis-[55%]"
+	>
 		<span class="block truncate">{occ.version.description}</span>
 		<span class="block truncate text-xs text-gray-500"
 			>{occ.version.lines
@@ -110,7 +114,7 @@
 				.join(' + ')}</span
 		>
 	</a>
-	<div class="w-32 text-right tabular-nums">
+	<div class="w-32 text-right tabular-nums max-sm:order-2 max-sm:w-auto max-sm:basis-[30%]">
 		{#if status.status === 'partly-paid'}
 			<div class="text-amber-800">
 				{status.remaining === null ? 'Partly paid' : `${formatAmount(status.remaining)} left`}
@@ -120,32 +124,36 @@
 			{occ.total === null ? 'Varies' : formatAmount(occ.total)}
 		{/if}
 	</div>
-	<div class="flex gap-1 text-xs">
-		<button class="rounded bg-gray-900 px-2 py-1 text-white hover:bg-gray-700" onclick={record}
-			>Record</button
+	<div class="flex gap-1 text-xs max-sm:order-4 max-sm:ml-auto">
+		<button
+			class="rounded bg-gray-900 px-2 py-1 text-white hover:bg-gray-700 max-sm:px-1.5"
+			onclick={record}>Record</button
 		>
-		<button class="rounded px-2 py-1 hover:bg-gray-100" onclick={() => (mode = 'link')}
-			>Link…</button
+		<button
+			class="rounded px-2 py-1 hover:bg-gray-100 max-sm:px-1.5"
+			onclick={() => (mode = 'link')}>Link…</button
 		>
 		{#if status.status === 'partly-paid'}
 			<button
-				class="rounded px-2 py-1 hover:bg-gray-100"
+				class="rounded px-2 py-1 hover:bg-gray-100 max-sm:px-1.5"
 				title="Settle it as paid, for example after a discount"
 				onclick={() => change({ settled: true })}>Mark paid</button
 			>
 		{/if}
-		<button class="rounded px-2 py-1 hover:bg-gray-100" onclick={() => change({ skipped: true })}
-			>Skip</button
+		<button
+			class="rounded px-2 py-1 hover:bg-gray-100 max-sm:px-1.5"
+			onclick={() => change({ skipped: true })}>Skip</button
 		>
 		<button
-			class="rounded px-2 py-1 hover:bg-gray-100"
+			class="rounded px-2 py-1 hover:bg-gray-100 max-sm:px-1.5"
 			onclick={() => {
 				moveTo = occ.date;
 				mode = 'move';
 			}}>Move</button
 		>
-		<button class="rounded px-2 py-1 hover:bg-gray-100" onclick={() => (mode = 'choose')}
-			>Edit</button
+		<button
+			class="rounded px-2 py-1 hover:bg-gray-100 max-sm:px-1.5"
+			onclick={() => (mode = 'choose')}>Edit</button
 		>
 	</div>
 	{#if error && mode === 'closed'}<p class="w-full text-xs text-red-600">{error}</p>{/if}

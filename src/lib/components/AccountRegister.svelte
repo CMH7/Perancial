@@ -36,11 +36,12 @@
 			<table class="w-full text-sm">
 				<thead class="text-left text-xs text-gray-500 uppercase">
 					<tr>
-						<th class="px-4 py-2">Date</th>
-						<th class="pr-3">Description</th>
-						<th class="pr-3">Other side</th>
-						<th class="pr-3 text-right">Out</th>
-						<th class="pr-3 text-right">In</th>
+						<th class="px-4 py-2 max-sm:hidden">Date</th>
+						<th class="pr-3 max-sm:py-2 max-sm:pl-4">Description</th>
+						<th class="pr-3 max-sm:hidden">Other side</th>
+						<th class="pr-3 text-right max-sm:hidden">Out</th>
+						<th class="pr-3 text-right max-sm:hidden">In</th>
+						<th class="pr-3 text-right sm:hidden">Change</th>
 						<th class="pr-4 text-right">Balance</th>
 					</tr>
 				</thead>
@@ -54,23 +55,34 @@
 								? 'bg-sky-50'
 								: ''} {pending ? 'text-amber-700 italic' : ''}"
 						>
-							<td class="px-4 py-2 whitespace-nowrap">{r.tx.date ?? '—'}</td>
-							<td class="pr-3">
+							<td class="px-4 py-2 whitespace-nowrap max-sm:hidden">{r.tx.date ?? '—'}</td>
+							<td class="pr-3 max-sm:py-2 max-sm:pl-4">
 								{r.tx.description}{#if r.tx.note}<span class="ml-1 text-gray-400" title="Has a Note"
 										>✎</span
 									>{/if}
 								{#each r.tx.tags as tag (tag)}<span class="ml-1 text-xs text-gray-500 not-italic"
 										>#{tag}</span
 									>{/each}
+								<!-- Phones: the hidden columns, under the description. -->
+								<span class="mt-0.5 block text-xs text-gray-500 sm:hidden"
+									>{r.tx.date ?? '—'} · {r.counter === 'internal'
+										? 'Internal transfer'
+										: r.counter.join(', ')}</span
+								>
 							</td>
-							<td class="pr-3 text-gray-500"
+							<td class="pr-3 text-gray-500 max-sm:hidden"
 								>{r.counter === 'internal' ? 'Internal transfer' : r.counter.join(', ')}</td
 							>
-							<td class="pr-3 text-right tabular-nums"
+							<td class="pr-3 text-right tabular-nums max-sm:hidden"
 								>{r.change < 0 ? formatAmount(-r.change) : ''}</td
 							>
-							<td class="pr-3 text-right tabular-nums"
+							<td class="pr-3 text-right tabular-nums max-sm:hidden"
 								>{r.change > 0 ? formatAmount(r.change) : ''}</td
+							>
+							<td class="pr-3 text-right whitespace-nowrap tabular-nums sm:hidden"
+								>{r.change > 0 ? '+' : r.change < 0 ? '−' : ''}{formatAmount(
+									Math.abs(r.change)
+								)}</td
 							>
 							<td class="pr-4 text-right"><Amount value={r.balance} /></td>
 						</tr>

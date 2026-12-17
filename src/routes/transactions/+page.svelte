@@ -377,10 +377,10 @@
 									class="rounded border-gray-300"
 								/>
 							</th>
-							<th class="py-2 pr-3">Date</th>
+							<th class="py-2 pr-3 max-sm:hidden">Date</th>
 							<th class="pr-3">Description</th>
-							<th class="pr-3">From → To</th>
-							<th class="pr-3">Kind</th>
+							<th class="pr-3 max-sm:hidden">From → To</th>
+							<th class="pr-3 max-sm:hidden">Kind</th>
 							<th class="text-right">Amount</th>
 						</tr>
 					</thead>
@@ -407,8 +407,8 @@
 										class="rounded border-gray-300"
 									/>
 								</td>
-								<td class="py-2 pr-3 whitespace-nowrap">{tx.date}</td>
-								<td class="pr-3">
+								<td class="py-2 pr-3 whitespace-nowrap max-sm:hidden">{tx.date}</td>
+								<td class="pr-3 max-sm:py-2">
 									<button class="text-left hover:underline" onclick={() => (openId = tx.id)}
 										>{tx.description}</button
 									>
@@ -421,8 +421,15 @@
 											}}>#{tag}</button
 										>
 									{/each}
+									<!-- Phones: the hidden columns, under the description. -->
+									<span class="mt-0.5 block text-xs text-gray-500 sm:hidden"
+										>{tx.date} · {row.from.join(' + ')} → {row.to.join(' + ')}
+										<span class="ml-1 rounded-full px-1.5 not-italic {KIND[row.kind].style}"
+											>{KIND[row.kind].label}</span
+										></span
+									>
 								</td>
-								<td class="pr-3 text-gray-500"
+								<td class="pr-3 text-gray-500 max-sm:hidden"
 									>{row.from.join(' + ')} → {row.to.join(
 										' + '
 									)}{#if tx.fromPersons.length || tx.toPersons.length}<span
@@ -432,12 +439,12 @@
 												'—'}</span
 										>{/if}</td
 								>
-								<td class="pr-3">
+								<td class="pr-3 max-sm:hidden">
 									<span class="rounded-full px-2 py-0.5 text-xs not-italic {KIND[row.kind].style}"
 										>{KIND[row.kind].label}</span
 									>
 								</td>
-								<td class="text-right tabular-nums">{formatAmount(row.total)}</td>
+								<td class="text-right whitespace-nowrap tabular-nums">{formatAmount(row.total)}</td>
 							</tr>
 						{:else}
 							<tr><td colspan="6" class="py-4 text-gray-500">No Transactions match.</td></tr>

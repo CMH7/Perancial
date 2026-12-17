@@ -187,7 +187,10 @@
 		inputmode="decimal"
 		placeholder={placeholder(side, index)}
 		aria-label="Amount"
-		class="w-32 rounded border-gray-300 text-right text-sm tabular-nums {isFilled(side, index)
+		class="w-28 shrink-0 rounded border-gray-300 text-right text-sm tabular-nums sm:w-32 {isFilled(
+			side,
+			index
+		)
 			? 'bg-amber-50 placeholder:text-amber-700'
 			: ''}"
 	/>
@@ -243,7 +246,7 @@
 			bind:value={copyFrom}
 			onchange={copy}
 			aria-label="Copy from a past Transaction"
-			class="max-w-xs rounded-md border-gray-300 py-1 text-sm"
+			class="w-full rounded-md border-gray-300 py-1 text-sm sm:w-auto sm:max-w-xs"
 		>
 			<option value="">Copy from a past Transaction…</option>
 			{#each pastTransactions as t (t.id)}
@@ -256,7 +259,7 @@
 		</select>
 	</div>
 
-	<section class="grid grid-cols-[11rem_1fr] gap-3 rounded-xl border bg-white p-4">
+	<section class="grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-[11rem_1fr]">
 		<label>
 			<span class="mb-1 block text-xs font-semibold text-gray-500 uppercase">Date</span>
 			<input
@@ -315,7 +318,7 @@
 				<div class="mb-2 flex flex-wrap gap-2">
 					<select
 						bind:value={fee.mode}
-						class="rounded border-gray-300 py-1 text-sm"
+						class="w-full rounded border-gray-300 py-1 text-sm sm:w-auto"
 						aria-label="Fee type"
 					>
 						<option value="additional">Additional (on top of From)</option>
@@ -429,18 +432,22 @@
 
 	{@render extra?.()}
 
-	<div class="flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-		{#if saveError}<p class="mr-auto text-red-600">{saveError}</p>{/if}
+	<!-- On phones the buttons stick to the bottom of the screen (above the tab bar, if any). -->
+	<div
+		class="flex flex-wrap items-center justify-end gap-2 border-t pt-4 max-sm:sticky max-sm:bottom-[var(--tab-h,0px)] max-sm:z-10 max-sm:-mx-4 max-sm:bg-white max-sm:px-4 max-sm:pb-3"
+	>
+		{#if saveError}<p class="mr-auto text-red-600 max-sm:w-full">{saveError}</p>{/if}
 		{#if oncancel}
 			<button
 				type="button"
 				onclick={oncancel}
-				class="rounded-md border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50">Cancel</button
+				class="rounded-md border border-gray-300 bg-white px-4 py-2 hover:bg-gray-50 max-sm:flex-1"
+				>Cancel</button
 			>
 		{/if}
 		<button
 			disabled={ev.errors.length > 0 || extraBlocked || saving}
-			class="rounded-md bg-gray-900 px-5 py-2 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+			class="rounded-md bg-gray-900 px-5 py-2 font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40 max-sm:flex-1"
 			>{saving ? 'Saving…' : existing ? 'Save changes' : 'Save'}</button
 		>
 	</div>
