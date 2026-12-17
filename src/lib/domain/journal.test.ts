@@ -325,6 +325,14 @@ describe('planBillOn', () => {
 		tx('coffee', '2026-11-05', [
 			['food', 10_000],
 			['gcash', -10_000]
+		]),
+		tx('refund', '2026-11-06', [
+			['card', 5_000],
+			['food', -5_000]
+		]),
+		tx('payment', '2026-11-07', [
+			['card', 20_000],
+			['gcash', -20_000]
 		])
 	]);
 
@@ -350,6 +358,15 @@ describe('planBillOn', () => {
 
 	it('refuses a Transaction that charges no Liability, changing nothing', () => {
 		expect(() => planBillOn(books, ['fan', 'coffee'], '2026-11-16', { now })).toThrow(
+			'charges no Liability'
+		);
+	});
+
+	it('sets it on a refund onto a Liability, but not on a payment from an Asset', () => {
+		expect(planBillOn(books, ['refund'], '2026-11-16', { now })).toMatchObject([
+			{ id: 'refund', data: { billOn: '2026-11-16' } }
+		]);
+		expect(() => planBillOn(books, ['payment'], '2026-11-16', { now })).toThrow(
 			'charges no Liability'
 		);
 	});

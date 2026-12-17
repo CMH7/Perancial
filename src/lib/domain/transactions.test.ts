@@ -509,6 +509,17 @@ describe('Bill on: a charge on a Liability billed with a later payment', () => {
 		expect(canBillLater(chart, draft({}))).toBe(false);
 	});
 
+	it('applies to a refund onto a Liability, never to a payment from an Asset', () => {
+		const into = (from: string) =>
+			draft({
+				from: [{ accountId: from, amount: '50' }],
+				to: [{ accountId: 'cc-bdo', amount: '50' }]
+			});
+		expect(canBillLater(chart, into('salary'))).toBe(true);
+		expect(canBillLater(chart, into('food'))).toBe(true);
+		expect(canBillLater(chart, into('gcash'))).toBe(false);
+	});
+
 	it('saves the bill date, keeping the Transaction date', () => {
 		const [w] = planSaveTransaction(chart, charge('2026-11-16'), { id: 'fan', now: later, today });
 		expect(w).toMatchObject({ data: { date: '2026-11-09', billOn: '2026-11-16' } });
@@ -540,7 +551,7 @@ describe('Bill on: a charge on a Liability billed with a later payment', () => {
 		const ev = evaluateDraft(chart, draft({ billOn: '2026-11-16' }), { today });
 		expect(ev.errors).toContainEqual({
 			at: 'billOn',
-			message: 'Only a charge on a Liability is billed later'
+			message: 'Only a charge or a refund on a Liability is billed later'
 		});
 	});
 

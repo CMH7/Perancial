@@ -13,6 +13,7 @@
 	import PesoMark from '#lib/components/PesoMark.svelte';
 	import {
 		buildForecast,
+		sourceSettled,
 		expectedAtEnd,
 		shortAtEnd,
 		cutoffOf,
@@ -400,6 +401,7 @@
 				from: string | null,
 				amount: number,
 				paid: number,
+				settled: boolean,
 				sourceNote: string
 			)}
 				{@const movable = paid === 0 && (o.carried === undefined || o.carried === 'in')}
@@ -438,7 +440,7 @@
 						? 'border-sky-400 bg-sky-50 ring-2 ring-sky-300'
 						: 'hover:bg-gray-50'} {movable ? 'cursor-grab' : ''} {o.carried && o.carried !== 'in'
 						? 'opacity-50'
-						: ''} {paid >= amount && amount > 0 ? 'text-gray-400' : ''}"
+						: ''} {settled ? 'text-gray-400' : ''}"
 					onclick={(e) => {
 						e.stopPropagation();
 						selected = { key: o.key, from };
@@ -450,8 +452,7 @@
 						pressEnd();
 					}}
 				>
-					<span class="mr-1 text-xs text-gray-400">{paid >= amount && amount > 0 ? '✓' : '○'}</span
-					>{o.label}
+					<span class="mr-1 text-xs text-gray-400">{settled ? '✓' : '○'}</span>{o.label}
 					<span class="float-right tabular-nums">{formatAmount(amount)}</span>
 					<span class="block text-xs text-gray-500">
 						{o.section.name} · {o.statement && o.statement.dueDate !== o.date
@@ -487,7 +488,7 @@
 						<h2 class="font-semibold text-amber-900">Unfunded</h2>
 						<p class="mb-2 text-xs text-amber-800">No Funding Account pays these yet</p>
 						{#each unfundedItems.filter((o) => !onlyKey || o.key === onlyKey) as o (o.key)}
-							{@render card(o, null, o.unfunded, 0, '')}
+							{@render card(o, null, o.unfunded, 0, false, '')}
 							{#if o.usualAccounts.length}<p class="text-xs text-gray-500">
 									usually {o.usualAccounts.map(name).join(', ')}
 								</p>{/if}
@@ -658,6 +659,7 @@
 									s.accountId,
 									s.amount,
 									s.paid,
+									sourceSettled(o, s),
 									o.sources.length > 1
 										? ` · ${o.sources.indexOf(s) + 1} of ${o.sources.length} sources, total ${formatAmount(o.total)}`
 										: ''

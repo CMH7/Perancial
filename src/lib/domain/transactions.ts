@@ -69,8 +69,22 @@ export type TransactionDraft = {
 };
 
 /** Whether the draft charges a Liability (one on its From side), so it can be billed later. */
+/**
+ * Whether money moving `from` → `to` bills with a Liability's payment, so it can be billed later:
+ * a charge (a Liability on the From side), or a refund onto a Liability (nothing from an Asset,
+ * which would make it a payment).
+ */
+export function billsLater(chart: Chart, from: string[], to: string[]): boolean {
+	const is = (type: string) => (id: string) => chart.account(id)?.type === type;
+	return from.some(is('liability')) || (to.some(is('liability')) && !from.some(is('asset')));
+}
+
 export const canBillLater = (chart: Chart, draft: TransactionDraft): boolean =>
-	draft.from.some((l) => chart.account(l.accountId)?.type === 'liability');
+	billsLater(
+		chart,
+		draft.from.map((l) => l.accountId),
+		draft.to.map((l) => l.accountId)
+	);
 
 /**
  * Where an error belongs: `date`, `description`, `note`, `total`, or a line's
@@ -160,7 +174,8 @@ export function evaluateDraft(
 	if (draft.note.length > 5000) fail('note', 'At most 5,000 characters');
 	if (normalizeTags(draft.tags).length > 50) fail('tags', 'At most 50 tags');
 	if (draft.billOn) {
-		if (!canBillLater(chart, draft)) fail('billOn', 'Only a charge on a Liability is billed later');
+		if (!canBillLater(chart, draft))
+			fail('billOn', 'Only a charge or a refund on a Liability is billed later');
 		else if (!ISO_DATE.test(draft.billOn)) fail('billOn', 'Choose a date');
 		else if (ISO_DATE.test(draft.date) && draft.billOn < draft.date)
 			fail('billOn', 'Bill it on or after the date');
